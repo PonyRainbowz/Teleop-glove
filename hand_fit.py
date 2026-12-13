@@ -37,6 +37,10 @@ FINGERS = ["index", "middle", "ring", "little"]
 # module position on the back of the hand (glove frame); front edge behind the A holders
 MOD_XC = 2.0
 MOD_FRONT = -38.0
+# Bridge B->C and strip A->module are printed flat and LONGER than needed at rest; the extra
+# length arches up and is taken back as the finger bends (see finger_part.FINGERS reserve).
+BRIDGE_ARCHES = 1          # 1 = free single arch; 2 = middle of the bridge held down (tab)
+STRIP_RESERVE = 13.0       # extra strip length (fist needs up to 11 mm on the test hand)
 
 POSES = {
     "rest": {},
@@ -131,7 +135,7 @@ def apply(mesh, origin, R, shift=(0, 0, 0)):
     return m
 
 
-def blend(mesh, T0, T1, y0, y1, shift1, shift0=(0, 0, 0)):
+def blend(mesh, T0, T1, y0, y1, shift1, shift0=(0, 0, 0), arch=None):
     """Place a part that spans two bodies: vertices blend from body 0 (at y <= y0) to body 1
     (y >= y1).  Shows a bridge or flexure that is stretched / squeezed."""
     m = mesh.copy()
@@ -140,6 +144,9 @@ def blend(mesh, T0, T1, y0, y1, shift1, shift0=(0, 0, 0)):
     p0 = (v - np.asarray(shift0)) @ T0[1].T + T0[0]
     p1 = (v - np.asarray(shift1)) @ T1[1].T + T1[0]
     m.vertices = (1 - t) * p0 + t * p1
+    if arch:            # (height, number of arches, up vector): bow the strip up
+        H, n, up = arch
+        m.vertices += (H / 2 * (1 - np.cos(2 * np.pi * n * t)))[:, :1] * np.asarray(up)[None, :]
     return m
 
 
@@ -339,28 +346,44 @@ def main():
     # ---- 3. finger parts ---------------------------------------------------------------
     built = {}
     for f in FINGERS:
-        Lr = meas[f]["L_rest"]
-        fb = fpm.make_finger(f, marks=False, L=Lr)
-        built[f] = dict(L=Lr, yb=fb["bridge_y"],
+        fb = fpm.make_finger(f, marks=False)          # as built: L = L_big + reserve
+        built[f] = dict(L=fb["fp"]["L"], yb=fb["bridge_y"],
                         **{k: cq_mesh(fb[k]) for k in ("A", "B", "C", "D", "bridge", "f1", "f2")})
+        # the bridge is a plain prism: add vertices along it so it can be drawn arched
+        v, fcs = built[f]["bridge"].vertices, built[f]["bridge"].faces
+        for _ in range(5):                       # 4x faces each pass; longest edge ~2 mm
+            v, fcs = trimesh.remesh.subdivide(v, fcs)
+        built[f]["bridge"] = trimesh.Trimesh(v, fcs, process=False)
+
+    strip_built = {}
 
     def place_finger(f, M, hmesh):
         g = finger_lines(H, M, f)
         b = built[f]
         L = b["L"]
+        free = b["yb"][1] - b["yb"][0]
+        short = L - float(np.linalg.norm(g["f2"] - g["f1"]))     # bridge length taken up by the arch
+        archH = fpm.bridge_bow(free, short, BRIDGE_ARCHES) if short > 0 else 0.0
         TA = frame(g["f1"], g["Lm"][1], g["Lm"][2])
         TB = frame(g["f1"], g["Lp"][1], g["Lp"][2])
         TC = frame(g["f2"], g["Lp"][1], g["Lp"][2])
         TD = frame(g["f2"], g["Li"][1], g["Li"][2])
         sh = (0, L, 0)
         out = [apply(b["A"], *TA), apply(b["B"], *TB), apply(b["C"], *TC, sh), apply(b["D"], *TD, sh),
-               blend(b["bridge"], TB, TC, b["yb"][0], b["yb"][1], sh),
+               blend(b["bridge"], TB, TC, b["yb"][0], b["yb"][1], sh,
+                     arch=(archH, BRIDGE_ARCHES, TB[1][:, 2]) if archH else None),
                blend(b["f1"], TA, TB, -fpm.FG, fpm.FG, (0, 0, 0)),
                blend(b["f2"], TC, TD, L - fpm.FG, L + fpm.FG, sh, sh)]
         a_back = TA[0] + TA[1] @ np.array([0, -fpm.A_BACK, 0])
-        path = drape(hmesh, entries[f], a_back, lift=0.3)
-        strip = ribbon(path, fpm.CONN_W, fpm.BRIDGE_T)
+        path = drape(hmesh, entries[f], a_back, n=40, lift=0.3)
         slen = float(np.sum(np.linalg.norm(np.diff(path, axis=0), axis=1)))
+        strip_built.setdefault(f, slen + STRIP_RESERVE)              # set in the rest pose
+        sshort = strip_built[f] - slen
+        sH = fpm.bridge_bow(strip_built[f], sshort, 1) if sshort > 0 else 0.0
+        u = np.linspace(0, 1, len(path))
+        path = path + np.outer(sH / 2 * (1 - np.cos(2 * np.pi * u)), [0, 0, 1.0])
+        strip = ribbon(path, fpm.CONN_W, fpm.BRIDGE_T)
+        g.update(bridge_slack=short, bridge_arch=archH, strip_slack=sshort, strip_arch=sH)
         return out, strip, g, slen
 
     # ---- 4. poses ----------------------------------------------------------------------
@@ -396,19 +419,22 @@ def main():
                          C_slide=s_C - r0["s_C"],
                          bridge_change=Lnow - r0["L"],     # + = bridge must get longer
                          strip_change=slen - r0["strip"],
+                         bridge_slack=g["bridge_slack"], bridge_arch=g["bridge_arch"],
+                         strip_slack=g["strip_slack"], strip_arch=g["strip_arch"],
                          penetration=pen)
         table[pname] = tb
         scenes[pname] = items
         if pname in ("rest", "fist", "mcp90"):
             render(items + ([lid_mesh] if pname == "fist" else []),
-                   os.path.join(OUT, f"fit_{pname}.png"), VIEWS,
-                   f"Hand-model fit test - {pname} (lid hidden except in fist; strips drawn draped)")
+                   os.path.join(OUT, f"fit_{pname}{SUFFIX}.png"), VIEWS,
+                   f"Hand-model fit test - {pname}: long bridges arch up "
+                   f"({BRIDGE_ARCHES} arch{'es' if BRIDGE_ARCHES > 1 else ''}); lid shown only in fist")
             sc = trimesh.Scene()
             for i, (m, rgb) in enumerate(items + [lid_mesh]):
                 mm = m.copy()
                 mm.visual.face_colors = (np.array(list(rgb) + [1.0]) * 255).astype(np.uint8)
                 sc.add_geometry(mm, node_name=f"g{i}")
-            sc.export(os.path.join(OUT, f"fit_{pname}.glb"))
+            sc.export(os.path.join(OUT, f"fit_{pname}{SUFFIX}.glb"))
     res["poses"] = table
 
     # neighbour distance at rest and in the fist
@@ -420,11 +446,12 @@ def main():
         meshes = {f: trimesh.util.concatenate(place_finger(f, M, hm_)[0]) for f in FINGERS}
         d = {}
         for a, b in zip(FINGERS, FINGERS[1:]):
-            _, dist, _ = trimesh.proximity.closest_point(meshes[b], meshes[a].vertices)
+            from scipy.spatial import cKDTree     # nearest vertices (meshes are dense)
+            dist, _ = cKDTree(meshes[b].vertices).query(meshes[a].vertices)
             d[f"{a}-{b}"] = float(dist.min())
         res["neighbour_min_dist"][pname] = d
 
-    with open(os.path.join(OUT, "hand_fit.json"), "w") as fh:
+    with open(os.path.join(OUT, f"hand_fit{SUFFIX}.json"), "w") as fh:
         json.dump(res, fh, indent=1, default=float)
     print_summary(res)
     return res
@@ -441,14 +468,23 @@ def print_summary(r):
               f"{m['L_small']:7.1f} {m['h_mcp']:6.1f} {m['h_pip']:5.1f}  {m['rest_mcp']:5.1f}/{m['rest_pip']:5.1f}")
     print("thumb CMC", r["thumb_cmc"])
     print("module", {k: (round(v, 1) if isinstance(v, float) else v) for k, v in r["module"].items()})
-    print("\npose     finger  MCP   PIP | A slide  B slide  C slide  bridge  strip | penetration A B C D")
+    print(f"\npose     finger  MCP   PIP | A slide  B slide  C slide  bridge  strip | penetration A B C D"
+          f" | bridge slack/arch ({BRIDGE_ARCHES})  strip slack/arch")
     for p, t in r["poses"].items():
         for f, v in t.items():
             pen = " ".join(f"{v['penetration'][k]:5.1f}" for k in "ABCD")
             print(f"{p:8s} {f:7s} {v['mcp']:5.0f} {v['pip']:5.0f} | {v['A_slide']:7.1f} {v['B_slide']:8.1f} "
-                  f"{v['C_slide']:8.1f} {v['bridge_change']:7.1f} {v['strip_change']:6.1f} | {pen}")
+                  f"{v['C_slide']:8.1f} {v['bridge_change']:7.1f} {v['strip_change']:6.1f} | {pen}"
+                  f" | {v['bridge_slack']:6.1f} {v['bridge_arch']:5.1f}   {v['strip_slack']:6.1f} {v['strip_arch']:5.1f}")
     print("\nneighbour min distance", r["neighbour_min_dist"])
 
 
+SUFFIX = ""
+
 if __name__ == "__main__":
+    import sys
+    # python hand_fit.py        -> single free arch
+    # python hand_fit.py 2      -> bridge held down in the middle: two arches
+    if sys.argv[1:] == ["2"]:
+        BRIDGE_ARCHES, SUFFIX = 2, "_2arch"
     main()

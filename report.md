@@ -332,3 +332,39 @@ Scripts and sketch:
 Files:
 - Renders: `out/fit/fit_rest.png`, `fit_mcp90.png`, `fit_fist.png` and `module.png`.
 - 3D scenes: `out/fit/fit_*.glb`, which open in any glTF viewer.
+
+## 11. Long arched bridge (revision 12)
+
+- **Concept:** instead of a stretchable bridge, the flat TPU bridge is printed **longer** than the finger needs at rest. On the finger it arches up, and it flattens as the finger bends. That gives back the length the knuckle tops need (section 10). It stays a plain flat strip, printable in TPU.
+- **Direction of the arch:** the bridge is 0.8 mm thick and 5–6 mm wide, so it can only buckle up or down. The finger blocks down, so it arches up.
+- **Force:** the buckling force is small. For a clamped 0.8 × 5 mm TPU strip it is about 0.2 N (Euler estimate, TPU modulus from memory), which is about 0.004 mm of flexure compression.
+
+**Parameters** (`finger_part.FINGERS`):
+- `L_big`: 95th-percentile male rest length.
+- `L_small`: 5th-percentile female rest length.
+- `reserve`: the f1→f2 growth in a fist on the test hand (15.3–20.7 mm), scaled to the 95th-percentile finger and rounded up.
+- `L` (as built) = `L_big + reserve`.
+
+**Arch height and slack** (`python finger_part.py all`, cosine arch shape):
+
+| finger | L built | bridge free length | arch at rest, 95th M (1 / 2 arches) | arch at rest, 5th F (1 / 2 arches) | slack left in a fist, 95th M / 5th F |
+|---|---|---|---|---|---|
+| index | 74.0 | 56.5 | 21.5 / 10.8 | 25.4 / 12.7 | 0 / 18 |
+| middle | 80.5 | 63.0 | 23.7 / 11.9 | 28.2 / 14.1 | 0 / 20 |
+| ring | 72.0 | 54.5 | 20.7 / 10.3 | 24.5 / 12.2 | 0 / 17 |
+| little | 60.5 | 43.0 | 16.9 / 8.5 | 19.8 / 9.9 | 0 / 15 |
+
+(All values in mm.)
+
+**Test hand** (median, `python hand_fit.py` and `python hand_fit.py 2`; full numbers in `out/fit/hand_fit.txt` and `hand_fit_2arch.txt`):
+- **Arch height:** 19–27 mm at rest with one arch, 9.5–13 mm with two. In a fist it drops to 13–17 mm (one arch) or 6.4–8.6 mm (two).
+- **Slack:** the bridge never goes taut; 7–12 mm is left in a fist.
+- **Neighbour gaps:** unchanged at 8.2 mm or more. The arches stand up, so they don't come closer than the holders.
+- **Strip from A to the module:** built 13 mm longer, arching 14 mm at rest and 6–12 mm in a fist.
+
+**Notes:**
+- **One arch or two:** a single free arch is 17–28 mm tall. Holding the middle of the bridge down (a velcro tab, or a stitch through the glove) makes two arches of half the height.
+- **No margin for the largest hand:** for the 95th-percentile male hand the bridge is exactly taut in a full fist. Add 2–3 mm to `reserve` if needed.
+- **Wires:** the sensor wires along the bridge need the same slack, so let them follow the arch.
+- **Part length:** the printed parts are now 81–101 mm long (A back end to D tip).
+- **Superseded outputs:** the one-piece hand outputs (`hand*.step`/`.stl`, section 6) were not rebuilt. They are superseded by the separate prints and the module.

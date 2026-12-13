@@ -30,7 +30,7 @@ def main():
     lay = fpm.hand_layout()
     sty_f = dict(fc="#4a90d9", ec="k", lw=0.6)
     for n, p in lay["fingers"].items():
-        L = fpm.FINGERS[n]["L"]
+        L = fpm.FINGERS[n]["L_big"]
         bar(ax, (p["x"], p["y"]), -p["spread"], -fpm.A_BACK, L + 9.0, fpm.A_WIDTH, **sty_f)
         ax.text(p["y"] + L / 2, p["x"] + 7, f"{n}\n(separate print)", fontsize=7, ha="center")
     # hand plate (rigid, PETG or thick TPU)

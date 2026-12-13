@@ -91,19 +91,27 @@ FLEX_RANGE = 100.0         # fingertip down
 HYPER_RANGE = 15.0         # fingertip up
 
 # ---- per finger ---------------------------------------------------------------------
-#   L        : f1 -> f2 centre distance as built (95th-pct male proximal phalanx)
-#   L_small  : length the bridge must shorten to (5th-pct female)
+#   L_big    : f1 -> f2 knuckle-top distance at rest, 95th-pct male proximal phalanx
+#   L_small  : same, 5th-pct female
+#   reserve  : extra bridge length for bending.  The knuckle tops move apart when the
+#              finger bends (hand_fit.py, report section 10): in a fist (MCP 90, PIP 100)
+#              f1 -> f2 grows by 15.3 / 20.7 / 18.9 / 20.6 mm (little / middle / ring /
+#              index) on the median test hand; scaled up to the 95th-pct finger and rounded up.
+#   L        : as built = L_big + reserve.  The flat bridge is printed this long and arches
+#              up on the finger; it flattens as the finger bends.
 #   splay    : +- splay range at the base knuckle
 #   trim_A/B : angle of the radial cut on the outer corners of A / B facing f1.
 #              Splay about the f1 centre is clean if trim_A + trim_B > splay.
 FINGERS = {
 #   splay ±15 (30 deg total): normal active MCP abduction is about 20-30 deg
 #   (goniometry norms, e.g. Physiotutors / Physiopedia), so ±15 about the rest pose.
-    "index":  dict(L=51.0, L_small=38.5, splay=15.0, trim_A=11.0, trim_B=11.0),
-    "middle": dict(L=55.5, L_small=41.5, splay=15.0, trim_A=11.0, trim_B=11.0),
-    "ring":   dict(L=50.0, L_small=38.0, splay=15.0, trim_A=11.0, trim_B=11.0),
-    "little": dict(L=41.5, L_small=31.5, splay=15.0, trim_A=11.0, trim_B=11.0),
+    "index":  dict(L_big=51.0, L_small=38.5, reserve=23.0, splay=15.0, trim_A=11.0, trim_B=11.0),
+    "middle": dict(L_big=55.5, L_small=41.5, reserve=25.0, splay=15.0, trim_A=11.0, trim_B=11.0),
+    "ring":   dict(L_big=50.0, L_small=38.0, reserve=22.0, splay=15.0, trim_A=11.0, trim_B=11.0),
+    "little": dict(L_big=41.5, L_small=31.5, reserve=19.0, splay=15.0, trim_A=11.0, trim_B=11.0),
 }
+for _f in FINGERS.values():
+    _f["L"] = _f["L_big"] + _f["reserve"]
 
 # ---- hand layout (one-piece print) --------------------------------------------------
 # Position of each finger's f1 centre (over the MCP knuckle) in hand coordinates, origin at
@@ -731,9 +739,16 @@ def main(fingers=None, check=True):
         r["bbox"] = {k: bbox(f[k]) for k in ("A", "B", "C", "D", "part")}
         y0, y1 = f["bridge_y"]
         free = y1 - y0
-        shorten = fp["L"] - fp["L_small"]
-        r["bridge"] = dict(y=(y0, y1), free_len=free, shorten=shorten,
-                           bow_1arch=bridge_bow(free, shorten, 1), bow_2arch=bridge_bow(free, shorten, 2))
+        r["bridge"] = dict(y=(y0, y1), free_len=free, L_built=fp["L"])
+        for lab, Lr in (("rest_big", fp["L_big"]), ("rest_small", fp["L_small"])):
+            r["bridge"][lab] = {n: bridge_bow(free, fp["L"] - Lr, n) for n in (1, 2)}
+        # fist: the reserve shrinks with the hand; slack left = built - needed
+        r["bridge"]["fist_slack_big"] = fp["L"] - fp["L_big"] - fp["reserve"]
+        r["bridge"]["fist_slack_small"] = fp["L"] - fp["L_small"] * (1 + fp["reserve"] / fp["L_big"])
+        b = r["bridge"]
+        print(f"  {name}: L built {fp['L']:.1f}, bridge free {free:.1f}; arch at rest 95M "
+              f"{b['rest_big'][1]:.1f} (2 arches {b['rest_big'][2]:.1f}), 5F {b['rest_small'][1]:.1f} "
+              f"(2 arches {b['rest_small'][2]:.1f}); fist slack 95M {b['fist_slack_big']:.1f}, 5F {b['fist_slack_small']:.1f}")
         r["walls"] = wall_report(fp)
         if check:
             nm = make_finger(name, marks=False)
