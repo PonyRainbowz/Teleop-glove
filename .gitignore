@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+# photo of a real hand used for the rest-pose measurement - kept private
+out/preview/rest_pose_measurement.png

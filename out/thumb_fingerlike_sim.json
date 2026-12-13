@@ -1,0 +1,50 @@
+{
+ "finger base knuckle (reference)": {
+  "splay": [
+   -15,
+   15
+  ],
+  "flex": [
+   -15,
+   90
+  ],
+  "usable": 0.9445438282647585,
+  "noise_splay": 0.354925022558301,
+  "noise_flex": 0.529888380626052,
+  "earth": 0.258171369733824,
+  "stretch_0p3mm_deg": 10.298097732140851,
+  "maxB": 469.28426389363466
+ },
+ "thumb CMC, finger layout, +-22 abd / +-25 flex": {
+  "splay": [
+   -22,
+   22
+  ],
+  "flex": [
+   -25,
+   25
+  ],
+  "usable": 1.0,
+  "noise_splay": 0.14826138453619853,
+  "noise_flex": 0.18030211292472642,
+  "earth": 0.11004226201188291,
+  "stretch_0p3mm_deg": 7.631002162025004,
+  "maxB": 856.4451087870074
+ },
+ "wrist, finger layout, rad/uln -20..+30 / flex +-60": {
+  "splay": [
+   -20,
+   30
+  ],
+  "flex": [
+   -60,
+   60
+  ],
+  "usable": 0.8017492711370262,
+  "noise_splay": 0.15493322375486243,
+  "noise_flex": 0.192429377775241,
+  "earth": 0.11691447629986843,
+  "stretch_0p3mm_deg": 7.76670066528064,
+  "maxB": 3588.4603962386614
+ }
+}

@@ -1,0 +1,80 @@
+{
+ "A": {
+  "description": "2 magnets, 2 sensors straight across (your idea)",
+  "r": 8,
+  "gap": 6,
+  "sensors": 2,
+  "magnets": 2,
+  "usable": 0.44891640866873067,
+  "maxB": 1649.6270837156344,
+  "noise_theta": 1.3207426771285673,
+  "noise_phi": 1.833586787867202,
+  "earth": 0.6237323069181475,
+  "slip": 13.503554465356885
+ },
+ "D": {
+  "description": "1 magnet, 2 sensors: one reads X, one lies flat and reads Z",
+  "r": 8,
+  "gap": 6,
+  "sensors": 2,
+  "magnets": 1,
+  "usable": 0.6099071207430341,
+  "maxB": 198.36167471482563,
+  "noise_theta": 1.2304889371839842,
+  "noise_phi": 1.2731215109069012,
+  "earth": 0.8670546251428294,
+  "slip": 7.442882867909613
+ },
+ "D2": {
+  "description": "1 magnet, 2 X-sensors offset along the bone either side",
+  "r": 8,
+  "gap": 6,
+  "sensors": 2,
+  "magnets": 1,
+  "usable": 0.6687306501547987,
+  "maxB": 198.36167471482563,
+  "noise_theta": 0.9903334985448806,
+  "noise_phi": 0.7536299868438218,
+  "earth": 0.4990661366159361,
+  "slip": 9.851060401680996
+ },
+ "E": {
+  "description": "1 magnet, 3 sensors reading X, Y, Z",
+  "r": 8,
+  "gap": 6,
+  "sensors": 3,
+  "magnets": 1,
+  "usable": 0.8359133126934984,
+  "maxB": 304.1796348114924,
+  "noise_theta": 0.6232648103040397,
+  "noise_phi": 0.7576495249824015,
+  "earth": 0.46799196380380953,
+  "slip": 7.08851606958275
+ },
+ "F": {
+  "description": "1 magnet along the bone, 2 side sensors reading X and Z",
+  "r": 8,
+  "gap": 6,
+  "sensors": 2,
+  "magnets": 1,
+  "usable": 0.47368421052631576,
+  "maxB": 105.37034780525202,
+  "noise_theta": 1.8190653407960335,
+  "noise_phi": 1.766514563801399,
+  "earth": 1.1743461906752084,
+  "slip": 12.676381424855341
+ },
+ "G": {
+  "description": "2 opposite magnets, 2 sensors at the outer ends",
+  "r": 8,
+  "gap": 6,
+  "sensors": 2,
+  "magnets": 2,
+  "usable": 0.49226006191950467,
+  "maxB": 216.44788966208375,
+  "noise_theta": 2.0344610771925105,
+  "noise_phi": 1.3795608939390553,
+  "earth": 1.5976664983862798,
+  "slip": 8.90106866065643
+ }
+}
